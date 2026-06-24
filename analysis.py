@@ -17,6 +17,7 @@ from sklearn.feature_selection import mutual_info_classif
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import classification_report, confusion_matrix
+from sklearn.neural_network import MLPClassifier
 from sklearn.model_selection import StratifiedKFold, cross_val_predict, cross_validate
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.pipeline import Pipeline
@@ -117,6 +118,15 @@ def evaluate_models(X: pd.DataFrame, y: pd.Series, preprocessor: ColumnTransform
             n_estimators=200, random_state=42, class_weight="balanced"
         ),
         "Gradient Boosting": GradientBoostingClassifier(random_state=42),
+        "MLP": MLPClassifier(
+            hidden_layer_sizes=(32, 16),
+            activation="relu",
+            solver="adam",
+            alpha=1e-3,
+            learning_rate_init=1e-3,
+            max_iter=2000,
+            random_state=42,
+        ),
         "KNN": KNeighborsClassifier(n_neighbors=5),
     }
 
