@@ -1,0 +1,210 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{geometry}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{float}
+\usepackage{longtable}
+\geometry{margin=2.5cm}
+
+\title{Classificacao de Produtividade em Soja com Aprendizado de Maquina Usando o Advanced Soybean Agricultural Dataset (2025)}
+\author{Projeto Final de Aprendizado de Maquina}
+\date{2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Este trabalho apresenta um estudo de classificacao de produtividade em soja com base em atributos agronomicos, fisiologicos e experimentais extraidos do dataset \textit{Advanced Soybean Agricultural Dataset (2025)}, publicado no Kaggle. O objetivo foi investigar se modelos supervisionados de aprendizado de maquina sao capazes de distinguir diferentes niveis de rendimento agricola a partir de variaveis como altura da planta, numero de vagens, peso biologico, teor de acucares, indices de clorofila, peso de sementes e condicoes experimentais. Embora o arquivo original contenha 55.450 linhas, a auditoria inicial mostrou que apenas 108 observacoes eram unicas, exigindo um processo de deduplicacao para evitar inflacao artificial do desempenho. A produtividade continua (\textit{Seed Yield per Unit Area}) foi convertida em um problema de classificacao multiclasse com tres niveis balanceados: \textit{Low}, \textit{Medium} e \textit{High}. Foram avaliados cinco classificadores com validacao cruzada estratificada: Logistic Regression, SVC, Random Forest, Gradient Boosting e KNN. O melhor resultado foi obtido pelo Gradient Boosting, com Accuracy = 0.9078, Precision macro = 0.9200, Recall macro = 0.9060 e F1-score macro = 0.9061. Os resultados indicam que atributos ligados a biomassa, teores de acucar, altura da planta e clorofila possuem forte relacao com a classe final de produtividade.
+\end{abstract}
+
+\section{Introducao}
+
+A soja ocupa papel central na agricultura mundial, sendo uma das principais culturas para producao de proteina vegetal e oleo, alem de ter grande relevancia economica para cadeias de exportacao, nutricao animal e industria alimenticia. Em paises produtores e em programas de melhoramento genetico, a capacidade de antecipar ou classificar o potencial de rendimento de uma cultivar e importante porque auxilia na tomada de decisao sobre manejo, selecao de genotipos, irrigacao, estresse hidrico e planejamento de produtividade.
+
+Nos ultimos anos, tecnicas de aprendizado de maquina tem sido incorporadas a agricultura de precisao para tratar problemas como previsao de rendimento, deteccao de doencas, classificacao de cultivares, interpretacao de imagens de drones e analise de variaveis ambientais. Em especial, a predicao de rendimento em soja aparece na literatura como uma tarefa promissora, pois o rendimento final resulta de interacoes complexas entre fatores biologicos, fisiologicos, geneticos e ambientais.
+
+Neste trabalho, o foco nao e estimar diretamente o valor continuo de produtividade, mas classificar cada observacao em uma de tres faixas de rendimento agricola. Essa decisao adere ao roteiro da disciplina, que enfatiza o uso de modelos de classificacao e a comparacao por metricas como Accuracy, Precision, Recall e F1-score. Alem disso, facilita a interpretacao dos resultados, convertendo o problema em uma tarefa de apoio a decisao: identificar se determinada combinacao experimental tende a produzir baixa, media ou alta produtividade.
+
+Outro ponto importante deste projeto e a avaliacao critica da qualidade do dataset. A auditoria inicial mostrou que a base disponibilizada possui um volume muito grande de linhas repetidas. Isso muda completamente a estrategia experimental, pois treinar e testar sobre duplicatas pode produzir resultados artificialmente otimistas. Assim, os objetivos deste artigo sao verificar a adequacao do dataset, realizar um pre-processamento consistente, comparar classificadores, identificar atributos relevantes e produzir um pipeline reprodutivel.
+
+\section{Trabalhos Relacionados}
+
+Li et al. (2024) investigaram a estimacao de produtividade de soja usando fenotipagem de alta taxa e aprendizado de maquina a partir de imagens RGB multiangulo. O estudo mostrou que atributos visuais e morfologicos extraidos de diferentes vistas da planta possuem bom poder preditivo e que modelos de machine learning sao capazes de capturar relacoes relevantes entre fenotipo e rendimento.
+
+Huang et al. (2024) propuseram um modelo de deep learning otimizado para estimativa de rendimento de soja com dados multiorigem de sensoriamento remoto. Os autores argumentam que a produtividade depende de uma combinacao de fatores espaciais, temporais e biofisicos, e que modelos mais flexiveis conseguem integrar essas relacoes de forma mais eficiente.
+
+O estudo \textit{Soybean yield prediction using machine learning algorithms under a cover crop management system} (2024) comparou algoritmos de aprendizado de maquina sobre dados oriundos de experimentos agronomicos controlados. Os resultados mostraram destaque para modelos baseados em arvores, especialmente Random Forest.
+
+Wang e Guo (2025) investigaram predicao de produtividade e teor proteico em soja usando modelos de machine learning aplicados a dados genomicos e fenotipicos. O artigo destaca que o uso de modelos de aprendizado de maquina pode acelerar processos de melhoramento e selecao, sobretudo quando os atributos apresentam interacoes complexas.
+
+Serafin-Andrzejewska et al. (2025) analisaram a resposta de cultivares de soja a diferentes condicoes climaticas no norte da Polonia, focando em rendimento e composicao das sementes. Embora o artigo nao seja estritamente um estudo de classificacao supervisionada, ele reforca que produtividade e composicao dependem fortemente da interacao entre genotipo e ambiente.
+
+O trabalho \textit{High-resolution soybean trial data supporting the expansion of agriculture in Africa} (2025) evidencia a relevancia de bases estruturadas para estudos de interacao genotipo x ambiente x manejo. Alem disso, a revisao sistematica \textit{Maize and soybean yield prediction using machine learning methods} (2025) mostra a frequencia de algoritmos como Random Forest, SVM, gradient boosting e redes profundas em problemas de rendimento agricola.
+
+Em relacao a esses estudos, a contribuicao deste artigo nao esta em propor um novo algoritmo, mas em aplicar um pipeline metodologicamente cuidadoso a uma base recente de Kaggle, destacando a importancia da auditoria de qualidade dos dados antes da modelagem.
+
+\section{Material e Metodos}
+
+\subsection{Descricao do Dataset}
+
+Foi utilizado o dataset \textit{Advanced Soybean Agricultural Dataset (2025)}, disponibilizado no Kaggle por Wisam Dawood Abdullah. Segundo a pagina da base, o conjunto foi compilado em 2025 como parte de uma pesquisa colaborativa vinculada ao College of Agriculture da University of Tikrit, no Iraque.
+
+O arquivo original possui 55.450 linhas e 15 colunas. As variaveis disponibilizadas sao: \textit{Parameters}, \textit{Random}, \textit{Plant Height}, \textit{Number of Pods}, \textit{Biological Weight}, \textit{Sugars}, \textit{Relative Water Content in Leaves}, \textit{ChlorophyllA663}, \textit{Chlorophyllb649}, \textit{Protein Percentage}, \textit{Weight of 300 Seeds}, \textit{Leaf Area Index}, \textit{Seed Yield per Unit Area}, \textit{Number of Seeds per Pod} e \textit{Protein Content}.
+
+A descricao da base informa ainda que a coluna \textit{Parameters} codifica tres fatores experimentais: \textit{G} (genotipo da soja), \textit{C} (nivel de acido salicilico) e \textit{S} (nivel de estresse hidrico). Isso torna o conjunto especialmente interessante para este trabalho, pois as variaveis sao interpretaveis e permitem uma discussao agronomica concreta.
+
+\subsection{Exploracao Inicial e Auditoria}
+
+A exploracao inicial revelou que a base nao possui valores ausentes. Entretanto, a auditoria mostrou um problema estrutural importante: das 55.450 linhas originais, apenas 108 eram observacoes unicas, o que significa a existencia de 55.342 linhas duplicadas.
+
+Essa descoberta teve impacto direto no desenho experimental. Se as duplicatas fossem mantidas, os modelos poderiam memorizar amostras repetidas e obter metricas artificialmente elevadas em validacao cruzada. Por isso, foi adotada como decisao metodologica a remocao completa das duplicatas. Depois da deduplicacao, a base final passou a ter 108 observacoes unicas, 35 combinacoes distintas em \textit{Parameters} e 3 blocos aleatorios (\textit{R1}, \textit{R2} e \textit{R3}).
+
+\subsection{Definicao do Problema}
+
+A base original apresenta \textit{Seed Yield per Unit Area (SYUA)} como variavel continua. Como o roteiro da disciplina enfatiza modelos de classificacao, a produtividade foi discretizada em tres faixas por tercis:
+
+\begin{itemize}
+\item \textit{Low}
+\item \textit{Medium}
+\item \textit{High}
+\end{itemize}
+
+Os pontos de corte encontrados foram aproximadamente 3939.2 e 4838.5, gerando uma distribuicao perfeitamente balanceada com 36 observacoes em cada classe.
+
+\subsection{Pre-processamento}
+
+O pipeline de pre-processamento incluiu leitura do CSV, padronizacao dos nomes das colunas, remocao de duplicatas, renomeacao para nomes simplificados, extracao dos fatores \textit{c\_level}, \textit{s\_level} e \textit{g\_level} a partir de \textit{Parameters}, conversao da produtividade continua em \textit{yield\_class}, separacao entre atributos numericos e categoricos, padronizacao dos atributos numericos com \textit{StandardScaler} e codificacao one-hot da coluna \textit{random\_block} com \textit{OneHotEncoder}.
+
+\subsection{Selecao de Atributos}
+
+Para avaliar a relevancia individual das variaveis em relacao a classe de produtividade, foi usada a tecnica de \textit{mutual information}. O ranking obtido indicou como atributos mais relevantes: \textit{biological\_weight}, \textit{sugars}, \textit{seeds\_per\_pod}, \textit{chlorophyll\_a663}, \textit{g\_level}, \textit{num\_pods} e \textit{weight\_300\_seeds}. Testes preliminares com reducao do numero de atributos nao melhoraram o melhor modelo, de modo que os experimentos finais mantiveram todas as features apos o pre-processamento.
+
+\subsection{Modelos Investigados}
+
+Foram avaliados cinco modelos implementados com \textit{scikit-learn}:
+
+\begin{enumerate}
+\item Logistic Regression
+\item SVC com kernel RBF
+\item Random Forest
+\item Gradient Boosting
+\item K-Nearest Neighbors
+\end{enumerate}
+
+Os hiperparametros adotados foram: Logistic Regression com \textit{max\_iter=2000} e \textit{class\_weight="balanced"}; SVC com \textit{kernel="rbf"}, \textit{C=2}, \textit{gamma="scale"} e \textit{class\_weight="balanced"}; Random Forest com \textit{n\_estimators=200}, \textit{random\_state=42} e \textit{class\_weight="balanced"}; Gradient Boosting com \textit{random\_state=42}; e KNN com \textit{n\_neighbors=5}.
+
+\subsection{Implementacao e Avaliacao}
+
+Toda a implementacao foi realizada em Python, com uso de \textit{pandas}, \textit{numpy}, \textit{scikit-learn}, \textit{matplotlib} e \textit{seaborn}. Para comparacao dos modelos, foi utilizada validacao cruzada estratificada 5-fold com \textit{shuffle=True} e \textit{random\_state=42}. As metricas empregadas foram Accuracy, Precision macro, Recall macro e F1-score macro. Tambem foi gerada uma matriz de confusao via \textit{cross\_val\_predict} para o melhor classificador.
+
+\section{Experimentos e Resultados}
+
+\subsection{Estatisticas Descritivas}
+
+Na base deduplicada, \textit{Plant Height} apresentou media de aproximadamente 49.96, \textit{Number of Pods} media de 144.94, \textit{Biological Weight} media de 114.53, \textit{Protein Percentage} media de 36.04 e \textit{Seed Yield per Unit Area} media de 4388.53. Em termos de correlacao linear com \textit{SYUA}, os maiores coeficientes positivos apareceram em \textit{Biological Weight} (0.5743), \textit{Weight of 300 Seeds} (0.4380), \textit{Number of Seeds per Pod} (0.3530), \textit{Plant Height} (0.2481) e \textit{Number of Pods} (0.2173).
+
+\subsection{Comparacao entre Modelos}
+
+\begin{table}[H]
+\centering
+\caption{Desempenho medio dos classificadores na base deduplicada}
+\begin{tabular}{lcccccc}
+\toprule
+Modelo & Accuracy & Desv. Acc. & Precision & Recall & F1-score & Desv. F1 \\
+\midrule
+Gradient Boosting & 0.9078 & 0.0281 & 0.9200 & 0.9060 & 0.9061 & 0.0281 \\
+Random Forest & 0.8710 & 0.0831 & 0.8760 & 0.8702 & 0.8678 & 0.0898 \\
+SVC (RBF) & 0.8615 & 0.0398 & 0.8707 & 0.8631 & 0.8580 & 0.0434 \\
+Logistic Regression & 0.7320 & 0.0586 & 0.7555 & 0.7333 & 0.7320 & 0.0546 \\
+KNN & 0.6580 & 0.0723 & 0.6913 & 0.6571 & 0.6436 & 0.0662 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Os resultados mostram uma hierarquia clara de desempenho. O Gradient Boosting obteve a melhor combinacao entre estabilidade e acuracia, seguido por Random Forest e SVC. Isso sugere que o problema apresenta relacoes nao lineares entre variaveis e classes. O KNN foi o pior modelo, possivelmente devido ao tamanho reduzido da base efetiva apos deduplicacao.
+
+\subsection{Analise do Melhor Modelo}
+
+O melhor modelo foi o Gradient Boosting. O relatorio de classificacao obtido por validacao cruzada mostrou:
+
+\begin{itemize}
+\item Classe \textit{Low}: precision = 0.9706, recall = 0.9167, f1 = 0.9429
+\item Classe \textit{Medium}: precision = 0.9118, recall = 0.8611, f1 = 0.8857
+\item Classe \textit{High}: precision = 0.8500, recall = 0.9444, f1 = 0.8947
+\end{itemize}
+
+A matriz de confusao do melhor modelo foi:
+
+\begin{table}[H]
+\centering
+\caption{Matriz de confusao do Gradient Boosting}
+\begin{tabular}{lccc}
+\toprule
+Classe real $\backslash$ Classe predita & Low & Medium & High \\
+\midrule
+Low & 33 & 1 & 2 \\
+Medium & 1 & 31 & 4 \\
+High & 0 & 2 & 34 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Os erros se concentram principalmente entre \textit{Medium} e \textit{High}, o que e coerente com a proximidade entre observacoes situadas perto dos limiares de tercis.
+
+\subsection{Importancia dos Atributos}
+
+A importancia das features no Gradient Boosting apontou como atributos mais influentes: \textit{biological\_weight}, \textit{sugars}, \textit{plant\_height}, \textit{chlorophyll\_a663}, \textit{chlorophyll\_b649}, \textit{weight\_300\_seeds}, \textit{num\_pods} e \textit{seeds\_per\_pod}. Esse resultado combina variaveis de crescimento estrutural e fisiologia da planta, sugerindo que o modelo capturou tanto o vigor vegetativo quanto aspectos ligados a composicao e formacao de sementes.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\textwidth]{outputs/figures/model_comparison_f1.png}
+\caption{Comparacao dos modelos por macro F1-score.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.65\textwidth]{outputs/figures/confusion_matrix_best_model.png}
+\caption{Matriz de confusao do melhor modelo.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\textwidth]{outputs/figures/gradient_boosting_feature_importance.png}
+\caption{Importancia das principais variaveis no Gradient Boosting.}
+\end{figure}
+
+\subsection{Discussao}
+
+Os resultados obtidos sao consistentes com a literatura recente sobre produtividade em soja. Trabalhos baseados em fenotipagem, sensoriamento remoto e dados experimentais costumam mostrar vantagem para modelos nao lineares, especialmente ensembles baseados em arvores. Neste estudo, o Gradient Boosting confirmou essa tendencia.
+
+Entretanto, e importante interpretar o desempenho a luz do contexto da base. Embora a acuracia seja alta, o numero efetivo de observacoes unicas e relativamente pequeno (108). Isso nao invalida o experimento, mas impõe cautela na generalizacao. O projeto deve ser entendido como um estudo consistente de classificacao sobre a base disponivel, e nao como prova definitiva de generalizacao ampla para qualquer experimento com soja.
+
+O principal achado metodologico do projeto e que a etapa de auditoria de dados foi tao importante quanto a etapa de modelagem. Se as duplicatas nao fossem removidas, os resultados seriam muito menos confiaveis.
+
+\section{Conclusao}
+
+Este trabalho mostrou que o dataset \textit{Advanced Soybean Agricultural Dataset (2025)} se adequa ao projeto final de Aprendizado de Maquina, desde que seja tratado com rigor metodologico. A base possui atributos interpretaveis, tema relevante e bom potencial para discussao agricola. O principal problema encontrado nao foi a natureza das variaveis, mas a presenca massiva de duplicatas, o que reduziu a amostra efetiva para 108 observacoes unicas.
+
+Com base na versao deduplicada, foi formulado um problema de classificacao multiclasse em tres niveis de produtividade. Entre os cinco classificadores avaliados, o Gradient Boosting apresentou o melhor desempenho geral, com F1-score macro = 0.9061, seguido por Random Forest e SVC. Os atributos mais importantes estiveram ligados a biomassa, acucares, clorofila, altura da planta e componentes de sementes.
+
+Como trabalhos futuros, recomenda-se explorar uma versao expandida da base com mais observacoes independentes, formular um problema de regressao direta para \textit{SYUA}, investigar tecnicas de interpretabilidade como SHAP, integrar variaveis externas de clima e solo e ampliar a validacao experimental.
+
+\section{Referencias}
+
+\begin{enumerate}
+\item Kaggle. \textit{Advanced Soybean Agricultural Dataset (2025)}. Disponivel em: \url{https://www.kaggle.com/datasets/wisam1985/advanced-soybean-agricultural-dataset-2025}
+\item Li X., Chen M., He S. et al. \textit{Estimation of soybean yield based on high-throughput phenotyping and machine learning}. Frontiers in Plant Science, 2024. Disponivel em: \url{https://www.frontiersin.org/journals/plant-science/articles/10.3389/fpls.2024.1395760/full}
+\item Huang Y. et al. \textit{GOA-optimized deep learning for soybean yield estimation using multi-source remote sensing data}. Scientific Reports, 2024. Disponivel em: \url{https://www.nature.com/articles/s41598-024-57278-6}
+\item \textit{Soybean yield prediction using machine learning algorithms under a cover crop management system}. 2024. Disponivel em: \url{https://repository.lsu.edu/ag_exst_pubs/54/}
+\item Wang X.D., Guo T.X. \textit{Genomic Prediction of Yield and Protein Traits in Soybean Using Machine Learning Models}. Legume Genomics and Genetics, 2025. Disponivel em: \url{https://www.cropscipublisher.com/index.php/lgg/article/html/4174/}
+\item Serafin-Andrzejewska M. et al. \textit{Assessment of soybean cultivars' responses to diverse climatic conditions in Northern Poland in terms of yield and seed composition}. Scientific Reports, 2025. Disponivel em: \url{https://pmc.ncbi.nlm.nih.gov/articles/PMC12800084/}
+\item Chaves, S. et al. \textit{High-resolution soybean trial data supporting the expansion of agriculture in Africa}. Scientific Data, 2025. Disponivel em: \url{https://www.nature.com/articles/s41597-025-06190-3}
+\item \textit{Maize and soybean yield prediction using machine learning methods: a systematic literature review}. Discover Agriculture, 2025. Disponivel em: \url{https://link.springer.com/article/10.1007/s44279-025-00215-6}
+\end{enumerate}
+
+\end{document}

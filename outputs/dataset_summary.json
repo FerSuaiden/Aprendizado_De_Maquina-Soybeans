@@ -1,0 +1,18 @@
+{
+  "raw_rows": 55450,
+  "raw_columns": 15,
+  "unique_rows_after_deduplication": 108,
+  "duplicate_rows_removed": 55342,
+  "missing_values_total": 0,
+  "yield_class_distribution": {
+    "Low": 36,
+    "Medium": 36,
+    "High": 36
+  },
+  "parameter_combinations": 35,
+  "random_blocks": {
+    "R1": 36,
+    "R2": 36,
+    "R3": 36
+  }
+}
